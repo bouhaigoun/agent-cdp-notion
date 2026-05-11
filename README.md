@@ -1,5 +1,9 @@
 # Agent IA CDP Notion
 
+## Démo
+
+[▶ Voir la démo (3 min)](https://www.loom.com/share/d9dce59e133b4208bdb6ced47609f2fe)
+
 Agent IA autonome de gestion de projet IT connecté à Notion, piloté en langage naturel.
 
 ## Stack
