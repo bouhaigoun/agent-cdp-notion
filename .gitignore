@@ -1,0 +1,7 @@
+.env
+docs/
+.claude/
+workflow_backup*.json
+workflow_current.json
+n8n*.log
+*.secret

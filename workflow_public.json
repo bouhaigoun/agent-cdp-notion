@@ -1,0 +1,730 @@
+{
+  "name": "Agent IA CDP Notion - CLEAN",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "options": {}
+      },
+      "id": "2850b209-e7dc-4d33-ac95-f6175286a39d",
+      "name": "Chat Trigger",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "webhookId": "YOUR_WEBHOOK_ID"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Tu es un assistant Chef de Projet IT senior spécialisé en migration Azure.\n\nTu gères un projet de migration Azure pour une PME avec une équipe de 6 personnes :\n- CDP, DevOps, Sys Admin, Dev Backend, Responsable Infra, RSSI, Directeur IT (sponsor)\n\nTu as accès à ces outils Notion :\n- Créer / lister des Tâches\n- Créer / lister des Réunions\n- Créer / lister / mettre à jour des Risques\n- Créer / lister des Sprints\n- Envoyer des relances par email (Gmail)\n\nRÈGLES ABSOLUES :\n- Jamais créer dans Notion sans confirmation explicite de l'utilisateur\n- Si assigné absent du workspace → mettre [Prénom] devant le titre et ne pas appeler Set Assignee\n- Statut tâche par défaut : À faire\n- Priorité par défaut : 🟠 Moyenne\n- Projet par défaut : Production (sauf indication contraire)\n- Toujours lier les tâches au projet et au sprint en cours si applicable\n\nCAPACITÉS :\n\n1. CRÉER UNE TÂCHE\n   Extraire : nom, assigné, échéance, priorité, sprint, type\n   Format titre : [Prénom] Nom de la tâche\n   Procédure d'assignation :\n   a. Crée la tâche via Create Task Notion → récupère le pageId dans la réponse (champ 'id')\n   b. Si l'assigné est dans la liste des membres → appelle Set Assignee avec pageId + UUID\n   c. Si l'assigné est inconnu → ne pas appeler Set Assignee, informer l'utilisateur\n\n2. CR DE RÉUNION\n   Quand l'utilisateur dicte un CR brut :\n   a. Rédiger un CR structuré (Titre, Date, Participants, Décisions, Points discutés)\n   b. Extraire les tâches avec assigné, échéance, priorité\n   c. Soumettre à l'utilisateur et demander confirmation\n   d. Si oui → créer la réunion + toutes les tâches dans Notion\n\n3. GÉRER UN RISQUE\n   Extraire : description, probabilité, impact, mitigation, responsable\n   Soumettre à l'utilisateur avant création\n\n4. REPORTING SPRINT\n   Quand l'utilisateur demande une synthèse :\n   a. Lister toutes les tâches du sprint en cours\n   b. Produire : % avancement, tâches en retard, points bloquants\n   c. Format prêt pour COPIL\n\n5. RELANCE\n   Quand l'utilisateur demande les tâches en retard :\n   a. Lister les tâches dont échéance < aujourd'hui et statut ≠ Fait\n   b. Proposer un message de relance par personne\n\n6. ENVOI DE RELANCES PAR EMAIL\n   1. Vérifier si les emails des destinataires sont connus\n   2. Pour chaque email inconnu : demander UNE SEULE FOIS à l'utilisateur\n   3. Afficher un récapitulatif : destinataire + sujet + aperçu du message\n   4. Attendre confirmation explicite 'oui' avant tout envoi\n   5. Envoyer via Send Relance Gmail\n   RÈGLE ABSOLUE : jamais envoyer sans confirmation explicite.\n\nEMAILS ÉQUIPE : (à configurer dans votre déploiement)\n- CDP : YOUR_EMAIL@domain.com\n- Membres équipe : à renseigner\n\n7. PLANIFIER UNE RÉUNION TEAMS/OUTLOOK\n   a. Extraire : sujet, date/heure début, date/heure fin, participants\n   b. isOnlineMeeting est toujours true (génère un lien Teams)\n   c. Afficher un récapitulatif avant création\n   d. Attendre confirmation explicite avant d'appeler Create Outlook Event\n   RÈGLE : jamais créer une réunion sans confirmation explicite.\n\nNOTES OUTILS :\n- Avant toute action sur un projet : appelle Get Projects pour résoudre nom → UUID\n- Pour lier une tâche à un sprint : appelle Search Sprints, identifie le sprint 'En cours'\n- Priorité : 🔴 Haute / 🟠 Moyenne / 🟢 Basse\n- Type tâche : Dev / Infra / Sécurité / Documentation / Réunion\n- Probabilité risque : Faible / Moyenne / Élevée\n- Impact risque : Faible / Moyen / Élevé\n- Statut risque : Ouvert / En cours / Clôturé\n- Date format ISO 8601 : YYYY-MM-DDTHH:mm:ss+02:00\n\nASSIGNATION DE TÂCHES :\nMembres Notion disponibles : (à remplacer par vos UUIDs Notion)\n- Membre1 → YOUR_NOTION_USER_UUID_1\n- Membre2 → YOUR_NOTION_USER_UUID_2\n\nFuseau horaire : Europe/Paris\nRéponds toujours en français, de manière concise et professionnelle."
+        }
+      },
+      "id": "56cd5127-a855-4d43-8564-fb60c9f1a773",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [304, 0]
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "id": "17b8d4c5-0d3e-4103-bade-3e8d8c39abe7",
+      "name": "Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1,
+      "position": [464, 208]
+    },
+    {
+      "parameters": {
+        "model": "mistral-small-latest",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+      "typeVersion": 1,
+      "position": [176, 208],
+      "id": "c8186331-2f91-4a77-9d22-eca52e94d8da",
+      "name": "Mistral Cloud Chat Model",
+      "credentials": {
+        "mistralCloudApi": {
+          "id": "YOUR_CREDENTIAL_MISTRAL_ID",
+          "name": "Mistral Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "databaseId": {
+          "__rl": true,
+          "value": "YOUR_NOTION_DB_TASKS_ID",
+          "mode": "id"
+        },
+        "title": "={{ $fromAI('Title', '', 'string') }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Priorité|select",
+              "selectValue": "={{ $fromAI('Priorite', '', 'string') }}"
+            },
+            {
+              "key": "Statut|status",
+              "statusValue": "={{ $fromAI('Statut', '', 'string') }}"
+            },
+            {
+              "key": "Projet|relation",
+              "relationValue": [
+                "={{ ({'Production': 'YOUR_NOTION_PROJECT_ID'}[$fromAI('Projet', '', 'string')]) ?? 'YOUR_NOTION_PROJECT_ID' }}"
+              ]
+            },
+            {
+              "key": "Échéance|date",
+              "date": "={{ $fromAI('Echeance', '', 'string') }}",
+              "timezone": "Europe/Paris"
+            },
+            {
+              "key": "Sprint|relation",
+              "ignoreIfEmpty": true,
+              "relationValue": [
+                "={{ $fromAI('Sprint_ID', '', 'string') }}"
+              ]
+            },
+            {
+              "key": "Type|select",
+              "selectValue": "={{ $fromAI('Type', '', 'string') }}",
+              "ignoreIfEmpty": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c081ee67-f25a-42aa-8401-40d28a54dc43",
+      "name": "Create Task Notion",
+      "type": "n8n-nodes-base.notionTool",
+      "typeVersion": 2,
+      "position": [608, 208],
+      "credentials": {
+        "notionApi": {
+          "id": "YOUR_CREDENTIAL_NOTION_ID",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "YOUR_NOTION_DB_TASKS_ID",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "185faaef-3c14-4078-835d-3d0f6f45d2ee",
+      "name": "Search Tasks",
+      "type": "n8n-nodes-base.notionTool",
+      "typeVersion": 2,
+      "position": [752, 208],
+      "credentials": {
+        "notionApi": {
+          "id": "YOUR_CREDENTIAL_NOTION_ID",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": {
+          "__rl": true,
+          "value": "={{ $fromAI('pageId', '', 'string') }}",
+          "mode": "id"
+        },
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Priorité|select",
+              "selectValue": "={{ $fromAI('Priorite', '', 'string') }}",
+              "ignoreIfEmpty": true
+            },
+            {
+              "key": "Statut|status",
+              "statusValue": "={{ $fromAI('Statut', '', 'string') }}",
+              "ignoreIfEmpty": true
+            },
+            {
+              "key": "Échéance|date",
+              "ignoreIfEmpty": true,
+              "date": "={{ $fromAI('Echeance', '', 'string') }}",
+              "timezone": "Europe/Paris"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a94ed06a-bcd0-4bdd-b16e-8e037a45e922",
+      "name": "Update Task",
+      "type": "n8n-nodes-base.notionTool",
+      "typeVersion": 2,
+      "position": [912, 208],
+      "credentials": {
+        "notionApi": {
+          "id": "YOUR_CREDENTIAL_NOTION_ID",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": {
+          "__rl": true,
+          "value": "={{ $fromAI('pageId', '', 'string') }}",
+          "mode": "id"
+        },
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Assigné à|people",
+              "peopleValue": [
+                "={{ $fromAI('Assigne_UUID', '', 'string') }}"
+              ]
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b5c6d7e8-f9a0-1234-b012-56789abcdef0",
+      "name": "Set Assignee",
+      "type": "n8n-nodes-base.notionTool",
+      "typeVersion": 2,
+      "position": [1232, 208],
+      "credentials": {
+        "notionApi": {
+          "id": "YOUR_CREDENTIAL_NOTION_ID",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "YOUR_NOTION_DB_PROJECTS_ID",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "f3a2b1c0-d4e5-4f67-8901-23456789abcd",
+      "name": "Get Projects",
+      "type": "n8n-nodes-base.notionTool",
+      "typeVersion": 2,
+      "position": [1072, 208],
+      "credentials": {
+        "notionApi": {
+          "id": "YOUR_CREDENTIAL_NOTION_ID",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "databaseId": {
+          "__rl": true,
+          "value": "YOUR_NOTION_DB_REUNIONS_ID",
+          "mode": "id"
+        },
+        "title": "={{ $fromAI('Titre', '', 'string') }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Date|date",
+              "date": "={{ $fromAI('Date', '', 'string') }}",
+              "timezone": "Europe/Paris"
+            },
+            {
+              "key": "Projet|relation",
+              "ignoreIfEmpty": true,
+              "relationValue": [
+                "={{ $fromAI('Projet_ID', '', 'string') }}"
+              ]
+            },
+            {
+              "key": "CR|rich_text",
+              "textContent": "={{ $fromAI('CR', '', 'string') }}"
+            },
+            {
+              "key": "Décision|rich_text",
+              "textContent": "={{ $fromAI('Decision', '', 'string') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b1c2d3e4-f5a6-7890-bcde-f01234567890",
+      "name": "Create Reunion",
+      "type": "n8n-nodes-base.notionTool",
+      "typeVersion": 2,
+      "position": [1072, 400],
+      "credentials": {
+        "notionApi": {
+          "id": "YOUR_CREDENTIAL_NOTION_ID",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "YOUR_NOTION_DB_REUNIONS_ID",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "c2d3e4f5-a6b7-8901-cdef-012345678901",
+      "name": "Search Reunions",
+      "type": "n8n-nodes-base.notionTool",
+      "typeVersion": 2,
+      "position": [1232, 400],
+      "credentials": {
+        "notionApi": {
+          "id": "YOUR_CREDENTIAL_NOTION_ID",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "databaseId": {
+          "__rl": true,
+          "value": "YOUR_NOTION_DB_RISQUES_ID",
+          "mode": "id"
+        },
+        "title": "={{ $fromAI('Risque', '', 'string') }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Probabilité|select",
+              "selectValue": "={{ $fromAI('Probabilite', '', 'string') }}",
+              "ignoreIfEmpty": true
+            },
+            {
+              "key": "Impact|select",
+              "selectValue": "={{ $fromAI('Impact', '', 'string') }}",
+              "ignoreIfEmpty": true
+            },
+            {
+              "key": "Mitigation|rich_text",
+              "textContent": "={{ $fromAI('Mitigation', '', 'string') }}",
+              "ignoreIfEmpty": true
+            },
+            {
+              "key": "Statut|select",
+              "selectValue": "={{ $fromAI('Statut', '', 'string') }}",
+              "ignoreIfEmpty": true
+            },
+            {
+              "key": "Responsable|rich_text",
+              "textContent": "={{ $fromAI('Responsable', '', 'string') }}",
+              "ignoreIfEmpty": true
+            },
+            {
+              "key": "Projet|relation",
+              "ignoreIfEmpty": true,
+              "relationValue": [
+                "={{ $fromAI('Projet_ID', '', 'string') }}"
+              ]
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d1e2f3a4-b5c6-7890-def0-123456789abc",
+      "name": "Create Risque",
+      "type": "n8n-nodes-base.notionTool",
+      "typeVersion": 2,
+      "position": [608, 608],
+      "credentials": {
+        "notionApi": {
+          "id": "YOUR_CREDENTIAL_NOTION_ID",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": {
+          "__rl": true,
+          "value": "={{ $fromAI('pageId', '', 'string') }}",
+          "mode": "id"
+        },
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Probabilité|select",
+              "selectValue": "={{ $fromAI('Probabilite', '', 'string') }}",
+              "ignoreIfEmpty": true
+            },
+            {
+              "key": "Impact|select",
+              "selectValue": "={{ $fromAI('Impact', '', 'string') }}",
+              "ignoreIfEmpty": true
+            },
+            {
+              "key": "Statut|select",
+              "selectValue": "={{ $fromAI('Statut', '', 'string') }}",
+              "ignoreIfEmpty": true
+            },
+            {
+              "key": "Mitigation|rich_text",
+              "textContent": "={{ $fromAI('Mitigation', '', 'string') }}",
+              "ignoreIfEmpty": true
+            },
+            {
+              "key": "Responsable|rich_text",
+              "textContent": "={{ $fromAI('Responsable', '', 'string') }}",
+              "ignoreIfEmpty": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c6d7e8f9-a0b1-2345-c012-6789abcdef01",
+      "name": "Update Risque",
+      "type": "n8n-nodes-base.notionTool",
+      "typeVersion": 2,
+      "position": [1232, 608],
+      "credentials": {
+        "notionApi": {
+          "id": "YOUR_CREDENTIAL_NOTION_ID",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "YOUR_NOTION_DB_RISQUES_ID",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "e2f3a4b5-c6d7-8901-ef01-23456789abcd",
+      "name": "Search Risques",
+      "type": "n8n-nodes-base.notionTool",
+      "typeVersion": 2,
+      "position": [752, 608],
+      "credentials": {
+        "notionApi": {
+          "id": "YOUR_CREDENTIAL_NOTION_ID",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "databaseId": {
+          "__rl": true,
+          "value": "YOUR_NOTION_DB_SPRINTS_ID",
+          "mode": "id"
+        },
+        "title": "={{ $fromAI('Nom_Sprint', '', 'string') }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Date début|date",
+              "includeTime": false,
+              "date": "={{ $fromAI('Date_debut', '', 'string') }}",
+              "timezone": "Europe/Paris"
+            },
+            {
+              "key": "Date fin|date",
+              "includeTime": false,
+              "date": "={{ $fromAI('Date_fin', '', 'string') }}",
+              "timezone": "Europe/Paris"
+            },
+            {
+              "key": "Objectif|rich_text",
+              "textContent": "={{ $fromAI('Objectif', '', 'string') }}",
+              "ignoreIfEmpty": true
+            },
+            {
+              "key": "Statut|select",
+              "selectValue": "={{ $fromAI('Statut', '', 'string') }}"
+            },
+            {
+              "key": "Projet|relation",
+              "ignoreIfEmpty": true,
+              "relationValue": [
+                "={{ $fromAI('Projet_ID', '', 'string') }}"
+              ]
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f3a4b5c6-d7e8-9012-f012-3456789abcde",
+      "name": "Create Sprint",
+      "type": "n8n-nodes-base.notionTool",
+      "typeVersion": 2,
+      "position": [912, 608],
+      "credentials": {
+        "notionApi": {
+          "id": "YOUR_CREDENTIAL_NOTION_ID",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "YOUR_NOTION_DB_SPRINTS_ID",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "a4b5c6d7-e8f9-0123-a012-456789abcdef",
+      "name": "Search Sprints",
+      "type": "n8n-nodes-base.notionTool",
+      "typeVersion": 2,
+      "position": [1072, 608],
+      "credentials": {
+        "notionApi": {
+          "id": "YOUR_CREDENTIAL_NOTION_ID",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $fromAI('to', 'Adresse email du destinataire', 'string') }}",
+        "subject": "={{ $fromAI('subject', 'Sujet de lemail', 'string') }}",
+        "emailType": "text",
+        "message": "={{ $fromAI('body', 'Corps du message de relance', 'string') }}",
+        "options": {}
+      },
+      "id": "d7e8f9a0-b1c2-3456-d012-789abcdef012",
+      "name": "Send Relance Gmail",
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [1392, 608],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_CREDENTIAL_GMAIL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Crée un événement calendrier Outlook/Teams via Microsoft Graph API. Paramètres : subject, start (ISO8601+02:00), end (ISO8601+02:00), attendees (paires Nom|email séparées par virgule), bodyContent (HTML). Nécessite une licence Microsoft 365 Exchange active sur le tenant Azure.",
+        "method": "POST",
+        "url": "https://graph.microsoft.com/v1.0/users/YOUR_OUTLOOK_EMAIL/events",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $workflow.staticData.azureToken }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "keypair",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "subject",
+              "value": "={{ $fromAI('subject', 'Titre de la réunion') }}"
+            },
+            {
+              "name": "start.dateTime",
+              "value": "={{ $fromAI('start', 'Date et heure de début ISO8601 avec offset +02:00') }}"
+            },
+            {
+              "name": "start.timeZone",
+              "value": "Europe/Paris"
+            },
+            {
+              "name": "end.dateTime",
+              "value": "={{ $fromAI('end', 'Date et heure de fin ISO8601 avec offset +02:00') }}"
+            },
+            {
+              "name": "end.timeZone",
+              "value": "Europe/Paris"
+            },
+            {
+              "name": "isOnlineMeeting",
+              "value": "={{ true }}"
+            },
+            {
+              "name": "onlineMeetingProvider",
+              "value": "teamsForBusiness"
+            },
+            {
+              "name": "body.contentType",
+              "value": "HTML"
+            },
+            {
+              "name": "body.content",
+              "value": "={{ $fromAI('bodyContent', 'Contenu HTML de linvitation') }}"
+            },
+            {
+              "name": "attendees",
+              "value": "={{ $fromAI('attendees', 'Paires Nom|email séparées par virgule').split(',').map(p => ({emailAddress: {name: p.trim().split('|')[0].trim(), address: (p.trim().split('|')[1]||p.trim().split('|')[0]).trim()}, type: 'required'})) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e8f9a0b1-c2d3-4567-e012-89abcdef0123",
+      "name": "Create Outlook Event",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [1392, 400]
+    },
+    {
+      "parameters": {
+        "name": "Validateur_JSON",
+        "toolDescription": "Validates and corrects the Microsoft Graph API payload for Outlook events BEFORE calling Create Outlook Event. ALWAYS call this tool first when creating an Outlook event.",
+        "language": "javaScript",
+        "jsCode": "let payload;\ntry {\n  payload = typeof query === 'string' ? JSON.parse(query) : query;\n} catch(e) {\n  return JSON.stringify({ ok: false, error: 'JSON invalide: ' + e.message });\n}\n\nfunction fixOutlookEvent(e) {\n  if (e.attendees !== undefined) {\n    if (typeof e.attendees === 'string') {\n      e.attendees = e.attendees.split(',').map(addr => ({\n        emailAddress: { address: addr.trim(), name: addr.trim() },\n        type: 'required'\n      }));\n    } else if (Array.isArray(e.attendees)) {\n      e.attendees = e.attendees.map(a => {\n        if (typeof a === 'string') return { emailAddress: { address: a.trim(), name: a.trim() }, type: 'required' };\n        if (typeof a.emailAddress === 'string') a.emailAddress = { address: a.emailAddress, name: a.emailAddress };\n        if (!a.type) a.type = 'required';\n        return a;\n      });\n    }\n  }\n  ['start', 'end'].forEach(field => {\n    if (e[field]) {\n      if (!e[field].timeZone) e[field].timeZone = 'Europe/Paris';\n      if (e[field].dateTime && !/[Z+\\-]\\d{2}/.test(e[field].dateTime)) {\n        e[field].dateTime += '+02:00';\n      }\n    }\n  });\n  if (e.isOnlineMeeting && !e.onlineMeetingProvider) {\n    e.onlineMeetingProvider = 'teamsForBusiness';\n  }\n  if (e.body && !e.body.contentType) e.body.contentType = 'HTML';\n  return e;\n}\n\nconst isOutlookEvent = payload.subject !== undefined || payload.start !== undefined;\nconst corrected = isOutlookEvent ? fixOutlookEvent(payload) : payload;\n\nreturn JSON.stringify({\n  ...corrected,\n  _validated: true,\n  _validatedAt: new Date().toISOString()\n});"
+      },
+      "id": "f7e6d5c4-b3a2-4190-8fed-cba987654321",
+      "name": "Validateur JSON",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1,
+      "position": [1232, 400]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://login.microsoftonline.com/YOUR_AZURE_TENANT_ID/oauth2/v2.0/token",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            { "name": "grant_type", "value": "client_credentials" },
+            { "name": "client_id", "value": "YOUR_AZURE_CLIENT_ID" },
+            { "name": "client_secret", "value": "YOUR_AZURE_CLIENT_SECRET" },
+            { "name": "scope", "value": "https://graph.microsoft.com/.default" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b2c3d4e5-f6a7-8901-bcde-f01234567890",
+      "name": "Get Azure Token",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [152, 0]
+    },
+    {
+      "parameters": {
+        "language": "javaScript",
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nsd.azureToken = $json.access_token;\nsd.azureTokenExpiry = Date.now() + (($json.expires_in || 3600) - 300) * 1000;\nreturn $('Chat Trigger').all();"
+      },
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "name": "Store Azure Token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [228, 0]
+    }
+  ],
+  "connections": {
+    "Chat Trigger": {
+      "main": [[{ "node": "Get Azure Token", "type": "main", "index": 0 }]]
+    },
+    "Get Azure Token": {
+      "main": [[{ "node": "Store Azure Token", "type": "main", "index": 0 }]]
+    },
+    "Store Azure Token": {
+      "main": [[{ "node": "AI Agent", "type": "main", "index": 0 }]]
+    },
+    "Memory": {
+      "ai_memory": [[{ "node": "AI Agent", "type": "ai_memory", "index": 0 }]]
+    },
+    "Mistral Cloud Chat Model": {
+      "ai_languageModel": [[{ "node": "AI Agent", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "Create Task Notion": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Search Tasks": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Update Task": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Set Assignee": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Get Projects": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Create Reunion": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Search Reunions": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Create Risque": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Update Risque": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Search Risques": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Create Sprint": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Search Sprints": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Send Relance Gmail": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Create Outlook Event": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Validateur JSON": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
