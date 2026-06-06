@@ -1,23 +1,23 @@
-# Agent IA CDP Notion
+# AI Project Management Agent — Notion CDP
 
-## Démo
+## Demo
 
-[▶ Voir la démo (3 min)](https://www.loom.com/share/d9dce59e133b4208bdb6ced47609f2fe)
+[▶ Watch the demo (3 min)](https://www.loom.com/share/d9dce59e133b4208bdb6ced47609f2fe)
 
-Agent IA autonome de gestion de projet IT connecté à Notion, piloté en langage naturel.
+Autonomous AI agent for IT project management, connected to Notion and controlled in natural language.
 
 ## Stack
 
 n8n 2.19.5 • Mistral API • Notion API • Microsoft Graph • Azure AD • Gmail
 
-## Fonctionnalités
+## Features
 
-- Créer, lister et mettre à jour des tâches dans Notion
-- Générer un compte-rendu de réunion depuis une dictée brute
-- Gérer les risques projet (création, mise à jour, suivi)
-- Créer et consulter les sprints
-- Envoyer des relances email automatiques via Gmail
-- Planifier des réunions Teams/Outlook via Microsoft Graph
+- Create, list and update tasks in Notion
+- Generate meeting reports from raw dictation
+- Manage project risks (create, update, track)
+- Create and browse sprints
+- Send automatic email follow-ups via Gmail
+- Schedule Teams/Outlook meetings via Microsoft Graph
 
 ## Architecture
 
@@ -29,7 +29,7 @@ n8n 2.19.5 • Mistral API • Notion API • Microsoft Graph • Azure AD • G
       │
       ├──── [Mistral Cloud Chat Model]
       │
-      │  Outils Notion
+      │  Notion Tools
       ├──── Create Task Notion
       ├──── Search Tasks
       ├──── Update Task
@@ -37,45 +37,45 @@ n8n 2.19.5 • Mistral API • Notion API • Microsoft Graph • Azure AD • G
       ├──── Get Projects
       ├──── Create Reunion
       ├──── Search Reunions
-      ├──── Create Risque
-      ├──── Update Risque
-      ├──── Search Risques
+      ├──── Create Risk
+      ├──── Update Risk
+      ├──── Search Risks
       ├──── Create Sprint
       ├──── Search Sprints
       │
-      │  Email & Calendrier
-      ├──── Send Relance Gmail
+      │  Email & Calendar
+      ├──── Send Follow-up Gmail
       ├──── Create Outlook Event
       │
-      │  Azure (token OAuth)
+      │  Azure (OAuth token)
       ├──── Get Azure Token
       ├──── Store Azure Token
-      └──── Validateur JSON
+      └──── JSON Validator
 ```
 
-## Prérequis
+## Requirements
 
-- [n8n](https://n8n.io) (testé en 2.19.5)
-- Compte [Mistral AI](https://console.mistral.ai) avec clé API
-- Workspace Notion avec une intégration configurée
-- Compte Gmail connecté à n8n
-- Application Azure AD (pour Microsoft Graph / Teams)
+- [n8n](https://n8n.io) (tested on 2.19.5)
+- [Mistral AI](https://console.mistral.ai) account with API key
+- Notion workspace with a configured integration
+- Gmail account connected to n8n
+- Azure AD application (for Microsoft Graph / Teams)
 
-## Déploiement
+## Setup
 
-1. Importer `workflow_public.json` dans n8n via **Settings → Import workflow**
-2. Créer les credentials dans n8n :
+1. Import `workflow_public.json` in n8n via **Settings → Import workflow**
+2. Create credentials in n8n:
    - Notion API
    - Mistral Cloud
    - Gmail OAuth2
-   - Microsoft Outlook OAuth2 (Azure AD, permissions déléguées)
-3. Dans chaque node Notion, remplacer les IDs de bases de données par vos propres IDs
-4. Dans le node `AI Agent`, adapter les UUIDs des membres Notion et les emails d'équipe
-5. Activer le workflow
+   - Microsoft Outlook OAuth2 (Azure AD, delegated permissions)
+3. In each Notion node, replace database IDs with your own
+4. In the `AI Agent` node, update Notion member UUIDs and team emails
+5. Activate the workflow
 
-## Variables d'environnement
+## Environment Variables
 
-Copier `.env.example` en `.env` et renseigner les valeurs :
+Copy `.env.example` to `.env` and fill in the values:
 
 ```env
 N8N_API_KEY=
@@ -88,7 +88,8 @@ AZURE_OPENAI_ENDPOINT=
 AZURE_OPENAI_KEY=
 ```
 
-## Contexte
+## Context
 
-Projet réalisé dans le cadre d'une spécialisation CDP IT IA agentique.  
-Cas d'usage : migration Azure d'une PME, pilotage de projet en langage naturel via un agent IA connecté à Notion.
+Built as part of an IT Project Management specialization in agentic AI.
+Use case: Azure migration for an SMB, project piloting in natural language
+via an AI agent connected to Notion.
